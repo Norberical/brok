@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import subprocess
 from urllib.request import urlopen, Request
 
 def list_files(directory):
@@ -22,12 +23,25 @@ def read_file(args):
         print(message)
         return message
 
+def run_bash(args):
+    #command = args["command"].split(" ")
+    command = args["command"]
+    print(f"\brun bash command: {command}\n")
+    try: 
+        result = subprocess.run(command, capture_output=True, text=True, timeout=30, shell=True)
+    except Exception as e:
+        return f"run_bash error: {e}"
 
+    message = f"Exit code: {result.returncode}\n{result.stdout}\n{result.stderr}"
+    print(message)
+    print("\n")
+    return message
 
 
 TOOLS_DICT = {
     "list_files": list_files,
     "read_file": read_file,
+    "run_bash": run_bash,
 }
 
 def chat(messages, base_url, model, api_key):
@@ -57,6 +71,18 @@ def chat(messages, base_url, model, api_key):
                         "type": "object",
                         "properties": {"path": {"type": "string"}},
                         "required": ["path"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "run_bash",
+                    "description": "Execute a bash command and return its output",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"command": {"type": "string"}},
+                        "required": ["command"]
                     }
                 }
             }
