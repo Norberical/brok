@@ -3,11 +3,11 @@ import os
 import sys
 from urllib.request import urlopen, Request
 
-def chat(user_message, base_url, model, api_key):
+def chat(messages, base_url, model, api_key):
     url = f"{base_url}/chat/completions"
     payload = {
         "model": model,
-        "messages": [{"role": "user", "content": user_message}],
+        "messages": messages,
     }
     body = json.dumps(payload).encode("utf-8")
     headers={
@@ -17,7 +17,8 @@ def chat(user_message, base_url, model, api_key):
     req = Request(url, data=body, headers=headers, method="POST")
     resp = urlopen(req)
     body = json.loads(resp.read().decode("utf-8"))
-    return body["choices"][0]["message"]["content"]
+    #return body["choices"][0]["message"]["content"]
+    return body
 
 # Load .env file
 with open(".env") as f:
@@ -37,13 +38,23 @@ BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
 MODEL = os.environ.get("MODEL_NAME", "gpt-4o")
 
 def main():
+    messages = []
     while True:
         try:
             user_input = input("> ")
         except (EOFError, KeyboardInterrupt):
             break
-        # TODO: send to LLM API and print response
-        agent_output = chat(user_input, BASE_URL, MODEL, API_KEY)
-        print(f"agent: {agent_output}")
+
+        messages.append({"role": "user", "content": user_input})
+
+        response = chat(messages, BASE_URL, MODEL, API_KEY)
+        agent_message = response["choices"][0]["message"]
+        messages.append({
+            "role": agent_message["role"], 
+            "content": agent_message["content"],
+        })
+        
+        print(f"agent: {agent_message["content"]}")
+
 
 main()
