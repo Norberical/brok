@@ -25,8 +25,8 @@ Brok is a coding agent built from scratch in Python using raw HTTP calls to the 
 
 ```env
 OPENAI_API_KEY=your-api-key-here
-# OPENAI_BASE_URL=https://api.openai.com/v1
-# MODEL_NAME=gpt-4o
+OPENAI_BASE_URL=https://api.openai.com/v1
+MODEL_NAME=gpt-4o
 ```
 
 2. Run:
