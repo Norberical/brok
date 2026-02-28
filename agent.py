@@ -3,6 +3,22 @@ import os
 import sys
 from urllib.request import urlopen, Request
 
+def chat(user_message, base_url, model, api_key):
+    url = f"{base_url}/chat/completions"
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": user_message}],
+    }
+    body = json.dumps(payload).encode("utf-8")
+    headers={
+        "Authorization": f"Bearer {api_key}", 
+        "Content-Type": "application/json"
+    }
+    req = Request(url, data=body, headers=headers, method="POST")
+    resp = urlopen(req)
+    body = json.loads(resp.read().decode("utf-8"))
+    return body["choices"][0]["message"]["content"]
+
 # Load .env file
 with open(".env") as f:
     for line in f:
@@ -27,5 +43,7 @@ def main():
         except (EOFError, KeyboardInterrupt):
             break
         # TODO: send to LLM API and print response
+        agent_output = chat(user_input, BASE_URL, MODEL, API_KEY)
+        print(f"agent: {agent_output}")
 
 main()
