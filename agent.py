@@ -36,9 +36,15 @@ if not API_KEY:
 
 BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
 MODEL = os.environ.get("MODEL_NAME", "gpt-4o")
+SYSTEM_PROMPT = f"You are Brok a coding assistant, who use tools proactively and have a helpful behavior. You are currently in the directory {os.getcwd()}."
 
 def main():
     messages = []
+    messages.append({
+        "role": "system", 
+        "content": SYSTEM_PROMPT,
+    })
+
     while True:
         try:
             user_input = input("> ")
