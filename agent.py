@@ -23,8 +23,38 @@ def read_file(args):
         print(message)
         return message
 
+def edit_file(args):
+    path = args["path"]
+    old_string = args["old_string"]
+    new_string = args["new_string"]
+    if old_string == "":
+        if os.path.isfile(path):
+            with open(path, "a") as file:
+                file.write(new_string)
+            message = f"Success append file {path} with {new_string}"
+        else:
+            path = os.path.join(os.getcwd(), path)
+            with open(path, "x") as file:
+                file.write(new_string)
+            message = f"Success create file {path} with {new_string}"
+    else:
+        with open(path, "r") as file:
+            content = file.read()
+            count = content.count(old_string)
+        if count == 0:
+            message = f"error: string {old_string} do not appear in {path}"
+        elif count>1:
+            message = f"error: string {old_string} appears several times in {path}"
+        else:
+            content = content.replace(old_string, new_string)
+            with open(path, "w") as file:
+                file.write(content)
+            message =  f"Success replace {old_string} with {new_string} in {path}"
+    print(message)
+    return message
+
+
 def run_bash(args):
-    #command = args["command"].split(" ")
     command = args["command"]
     print(f"\brun bash command: {command}\n")
     try: 
@@ -32,7 +62,7 @@ def run_bash(args):
     except Exception as e:
         return f"run_bash error: {e}"
 
-    message = f"Exit code: {result.returncode}\n{result.stdout}\n{result.stderr}"
+    message = f"Exit code: {result.returncode}\n{result.stdout}{result.stderr}"
     print(message)
     print("\n")
     return message
@@ -41,6 +71,7 @@ def run_bash(args):
 TOOLS_DICT = {
     "list_files": list_files,
     "read_file": read_file,
+    "edit_file": edit_file,
     "run_bash": run_bash,
 }
 
@@ -83,6 +114,22 @@ def chat(messages, base_url, model, api_key):
                         "type": "object",
                         "properties": {"command": {"type": "string"}},
                         "required": ["command"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "edit_file",
+                    "description": "Edit a file by replacing a specific string with new content. Can also create new files.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "path": {"type": "string"},
+                            "old_string": {"type": "string"},
+                            "new_string": {"type": "string"}
+                        },
+                        "required": ["path", "old_string", "new_string"]
                     }
                 }
             }
