@@ -6,10 +6,28 @@ from urllib.request import urlopen, Request
 def list_files(directory):
     print(f"\nread current directory: {directory["directory"]}\n")
     files = "\n".join(os.listdir(directory["directory"]))
+    print(f"{files}\n")
     return files
+
+def read_file(args):
+    path = args["path"]
+    print(f"\nread file: {path}\n")
+    if os.path.isfile(path):
+        content = str(open(path).read())
+        print(content)
+        print("\n")
+        return content
+    else:
+        message = f"error: file {path} do exist"
+        print(message)
+        return message
+
+
+
 
 TOOLS_DICT = {
     "list_files": list_files,
+    "read_file": read_file,
 }
 
 def chat(messages, base_url, model, api_key):
@@ -17,18 +35,32 @@ def chat(messages, base_url, model, api_key):
     payload = {
         "model": model,
         "messages": messages,
-        "tools": [{
-            "type": "function",
-            "function": {
-                "name": "list_files",
-                "description": "List files and directories at the given path",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"directory": {"type": "string"}},
-                    "required": ["directory"]
+        "tools": [
+            {
+                "type": "function",
+                "function": {
+                    "name": "list_files",
+                    "description": "List files and directories at the given path",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"directory": {"type": "string"}},
+                        "required": ["directory"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "read_file",
+                    "description": "Read the content of a file at the given path",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"path": {"type": "string"}},
+                        "required": ["path"]
+                    }
                 }
             }
-        }]
+        ]
     }
     data = json.dumps(payload).encode("utf-8")
     headers={
