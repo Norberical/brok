@@ -8,6 +8,18 @@ def chat(messages, base_url, model, api_key):
     payload = {
         "model": model,
         "messages": messages,
+        "tools": [{
+            "type": "function",
+            "function": {
+                "name": "list_files",
+                "description": "List files and directories at the given path",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"directory": {"type": "string"}},
+                    "required": ["directory"]
+                }
+            }
+        }]
     }
     body = json.dumps(payload).encode("utf-8")
     headers={
@@ -55,12 +67,24 @@ def main():
 
         response = chat(messages, BASE_URL, MODEL, API_KEY)
         agent_message = response["choices"][0]["message"]
-        messages.append({
-            "role": agent_message["role"], 
-            "content": agent_message["content"],
-        })
         
-        print(f"agent: {agent_message["content"]}")
+        #print(agent_message)
+        if agent_message["content"]:
+            messages.append({
+                "role": agent_message["role"], 
+                "content": agent_message["content"],
+            })
+
+            print(f"agent: {agent_message["content"]}")
+        
+        if "tool_calls" in agent_message:
+            agent_tools = agent_message["tool_calls"]
+            for agent_tool in agent_tools:
+                tool_function = agent_tool["function"]
+                func_name = tool_function["name"]
+                func_args = tool_function["arguments"]
+                print(f"tool: {func_name}({func_args})")
+
 
 
 main()
