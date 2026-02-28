@@ -3,6 +3,15 @@ import os
 import sys
 from urllib.request import urlopen, Request
 
+def list_files(directory):
+    print(f"\nread current directory: {directory["directory"]}\n")
+    files = "\n".join(os.listdir(directory["directory"]))
+    return files
+
+TOOLS_DICT = {
+    "list_files": list_files,
+}
+
 def chat(messages, base_url, model, api_key):
     url = f"{base_url}/chat/completions"
     payload = {
@@ -21,14 +30,15 @@ def chat(messages, base_url, model, api_key):
             }
         }]
     }
-    body = json.dumps(payload).encode("utf-8")
+    data = json.dumps(payload).encode("utf-8")
     headers={
         "Authorization": f"Bearer {api_key}", 
         "Content-Type": "application/json"
     }
-    req = Request(url, data=body, headers=headers, method="POST")
+    req = Request(url, data=data, headers=headers, method="POST")
     resp = urlopen(req)
     body = json.loads(resp.read().decode("utf-8"))
+
     #return body["choices"][0]["message"]["content"]
     return body
 
@@ -56,34 +66,49 @@ def main():
         "role": "system", 
         "content": SYSTEM_PROMPT,
     })
+    response = {}
 
     while True:
         try:
-            user_input = input("> ")
+            user_input = input("user> ")
         except (EOFError, KeyboardInterrupt):
             break
 
         messages.append({"role": "user", "content": user_input})
-
-        response = chat(messages, BASE_URL, MODEL, API_KEY)
-        agent_message = response["choices"][0]["message"]
         
-        #print(agent_message)
-        if agent_message["content"]:
-            messages.append({
-                "role": agent_message["role"], 
-                "content": agent_message["content"],
-            })
+        while True:
 
-            print(f"agent: {agent_message["content"]}")
+            response = chat(messages, BASE_URL, MODEL, API_KEY)
+
+            agent_message = response["choices"][0]["message"]
         
-        if "tool_calls" in agent_message:
-            agent_tools = agent_message["tool_calls"]
-            for agent_tool in agent_tools:
-                tool_function = agent_tool["function"]
-                func_name = tool_function["name"]
-                func_args = tool_function["arguments"]
-                print(f"tool: {func_name}({func_args})")
+            if agent_message["content"]:
+                messages.append({
+                    "role": agent_message["role"], 
+                    "content": agent_message["content"],
+                })
+
+                print(f"agent> {agent_message["content"]}\n")
+        
+            if "tool_calls" in agent_message:
+                messages.append(agent_message)
+                agent_tools = agent_message["tool_calls"]
+                for agent_tool in agent_tools:
+                    tool_function = agent_tool["function"]
+                    
+                    func_name = tool_function["name"]
+                    func_args = tool_function["arguments"]
+                    
+                    args = json.loads(func_args)
+                    tool_output = TOOLS_DICT[func_name](args)
+
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": agent_tool["id"],
+                        "content": tool_output,
+                    })
+            else:
+                break
 
 
 
